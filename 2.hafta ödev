@@ -1,0 +1,130 @@
+# Base Class
+class BaseProduct:
+    def __init__(self, stock_code, price, weight, quantity):
+        self._stock_code = stock_code
+        self._price = price
+        self._weight = weight
+        self._quantity = quantity
+
+    # Properties with validation
+    @property
+    def price(self):
+        return self._price
+
+    @price.setter
+    def price(self, value):
+        if value < 0:
+            raise ValueError("Fiyat negatif olamaz!")
+        self._price = value
+
+    @property
+    def weight(self):
+        return self._weight
+
+    @weight.setter
+    def weight(self, value):
+        if value <= 0:
+            raise ValueError("Ağırlık 0'dan küçük olamaz!")
+        self._weight = value
+
+    @property
+    def stock_code(self):
+        return self._stock_code
+
+    @stock_code.setter
+    def stock_code(self, value):
+        if not value.startswith("PRD-"):
+            raise ValueError("Stok kodu 'PRD-' ile başlamalı!")
+        self._stock_code = value
+
+    def calculate_shipping(self):
+        return self._weight * 0.5  # Basit varsayılan hesaplama
+
+    def __str__(self):
+        return f"{self._stock_code} | Fiyat: {self._price} | Ağırlık: {self._weight} | Stok: {self._quantity}"
+
+
+# Subclasses
+class ElectronicProduct(BaseProduct):
+    def __init__(self, stock_code, price, weight, quantity, warranty_period):
+        super().__init__(stock_code, price, weight, quantity)
+        self.warranty_period = warranty_period
+
+    def calculate_shipping(self):
+        return super().calculate_shipping() + 10  # Elektronik için ek maliyet
+
+
+class FoodProduct(BaseProduct):
+    def __init__(self, stock_code, price, weight, quantity, expiry_date):
+        super().__init__(stock_code, price, weight, quantity)
+        self.expiry_date = expiry_date
+
+    def calculate_shipping(self):
+        return super().calculate_shipping() + 5  # Soğutma maliyeti
+
+
+class HazardousProduct(BaseProduct):
+    def __init__(self, stock_code, price, weight, quantity, safety_level):
+        super().__init__(stock_code, price, weight, quantity)
+        self.safety_level = safety_level
+
+    def calculate_shipping(self):
+        return super().calculate_shipping() * 2  # Tehlikeli ürün için yüksek maliyet
+
+
+# Inventory Manager with Iterator
+class InventoryManager:
+    def __init__(self):
+        self.products = []
+        self._index = 0
+
+    def add_product(self, product):
+        self.products.append(product)
+
+    def __iter__(self):
+        self._index = 0
+        return self
+
+    def __next__(self):
+        if self._index < len(self.products):
+            item = self.products[self._index]
+            self._index += 1
+            return item
+        else:
+            raise StopIteration
+
+
+# Logistics Processor with Generator
+class LogisticsProcessor:
+    def __init__(self, inventory_manager):
+        self.inventory_manager = inventory_manager
+
+    def calculate_costs(self):
+        for product in self.inventory_manager:
+            print(f"{product.stock_code} için lojistik maliyet: {product.calculate_shipping()}")
+
+    def critical_stock(self, threshold=5):
+        for product in self.inventory_manager:
+            if product._quantity < threshold:
+                yield product
+
+
+# Örnek kullanım
+if __name__ == "__main__":
+    manager = InventoryManager()
+    manager.add_product(ElectronicProduct("PRD-001", 1500, 2.5, 10, 24))
+    manager.add_product(FoodProduct("PRD-002", 50, 1.0, 3, "2026-05-10"))
+    manager.add_product(HazardousProduct("PRD-003", 200, 5.0, 2, "High"))
+
+    processor = LogisticsProcessor(manager)
+
+    print("\n--- Ürün Listesi ---")
+    for p in manager:
+        print(p)
+
+    print("\n--- Lojistik Maliyetler ---")
+    processor.calculate_costs()
+
+    print("\n--- Kritik Stok Uyarısı ---")
+    for critical in processor.critical_stock():
+        print(f"Kritik stok: {critical}")
